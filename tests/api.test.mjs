@@ -199,12 +199,10 @@ test('BytePlus ModelArk provider: payload building, custom endpoint IDs, b64_jso
  const calls = [];
  const upstream = async (url, options = {}) => {
   calls.push({ url, options });
-  if (url.endsWith('/api/v3/models')) {
-   if (options.headers?.Authorization === 'Bearer bad-key') return json({ error: { code: 'AuthenticationError', message: 'Invalid key' } }, 401);
-   return json({ data: [] });
-  }
   if (url.endsWith('/api/v3/images/generations')) {
+   if (options.headers?.Authorization === 'Bearer bad-key') return json({ error: { code: 'AuthenticationError', message: 'Invalid key' } }, 401);
    const sent = JSON.parse(options.body);
+   if (!sent.model) return json({ error: { code: 'MissingParameter', message: 'The request failed because it is missing one or multiple required parameters.' } }, 400);
    if (sent.response_format === 'b64_json') {
     return json({ model: sent.model, created: 1700000000, data: [{ b64_json: pngB64, size: '2048x2048', output_format: 'png' }], usage: { generated_images: 1, total_tokens: 16384 } });
    }
@@ -237,7 +235,7 @@ test('BytePlus ModelArk provider: payload building, custom endpoint IDs, b64_jso
    const conn = await (await req('/api/connections/byteplus', { key: 'bp-good-key', region: 'eu-west-1' })).json();
    assert.equal(conn.connected, true);
    assert.equal(conn.region, 'eu-west-1');
-   assert.match(calls.at(-1).url, /ark\.eu-west\.bytepluses\.com\/api\/v3\/models$/);
+   assert.match(calls.at(-1).url, /ark\.eu-west\.bytepluses\.com\/api\/v3\/images\/generations$/);
 
    const up = await fetch(`${base}/api/upload?provider=byteplus`, {
     method: 'POST', headers: { 'Content-Type': 'image/png', 'X-Filename': 'ref.png' }, body: Buffer.from(pngB64, 'base64'),
@@ -265,7 +263,7 @@ test('BytePlus ModelArk provider: payload building, custom endpoint IDs, b64_jso
    assert.equal(polled.state, 'success');
    assert.equal(polled.urls.length, 1);
    assert.equal(polled.usage.total_tokens, 16384);
-   const genCall = calls.find(c => c.url.endsWith('/images/generations'));
+   const genCall = calls.find(c => c.url.endsWith('/images/generations') && JSON.parse(c.options.body).model);
    const genBody = JSON.parse(genCall.options.body);
    assert.equal(genBody.model, 'ep-custom-123');
    assert.match(genBody.image, /^data:image\/png;base64,/);

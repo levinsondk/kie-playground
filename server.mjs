@@ -370,8 +370,8 @@ export async function createApp({
     }
 
     if (hasKey) {
-      const key = req.body.key.trim();
-      if (key.length > 4096 || /[\r\n]/.test(key)) throw new ApiError('Enter a valid API key');
+      const key = req.body.key.trim().replace(/^Bearer\s+/i, '');
+      if (!key || key.length > 4096 || /[\r\n]/.test(key)) throw new ApiError('Enter a valid API key');
       const result = await provider.validateKey(key, { fetchImpl, config: providerConfig(provider) });
       state.apiKey = key;
       state.credits = result.credits ?? null;
