@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-10-15T09:45:03.263Z",
+  "updatedAt": "2026-11-26T10:24:13.002Z",
   "source": "https://docs.kie.ai/llms.txt",
   "status": "complete",
   "coverage": {
-    "discovered": 65,
-    "imported": 65,
+    "discovered": 82,
+    "imported": 82,
     "unsupported": 0,
     "failures": []
   },
@@ -166,6 +166,42 @@
       "unsupported": 0
     },
     {
+      "docsUrl": "https://docs.kie.ai/market/seedream/5-5-text-to-image.md",
+      "name": "Seedream5.5 - Text to Image",
+      "family": "Seedream",
+      "description": "High-quality photorealistic image generation powered by Seedream's advanced AI model",
+      "cache": "data/sources/market/seedream/5-5-text-to-image.md",
+      "modelIds": [
+        "seedream/5-5-text-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/seedream/5-5-image-to-image.md",
+      "name": "Seedream5.5 - Image to Image",
+      "family": "Seedream",
+      "description": "Image editing with Seedream 5.5",
+      "cache": "data/sources/market/seedream/5-5-image-to-image.md",
+      "modelIds": [
+        "seedream/5-5-image-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/seedream/5-5-layer-decomposition.md",
+      "name": "Seedream5.5 - Layer Decomposition",
+      "family": "Seedream",
+      "description": "Layer decomposition with Seedream 5.5: split an image into a base image and separate layers.",
+      "cache": "data/sources/market/seedream/5-5-layer-decomposition.md",
+      "modelIds": [
+        "seedream/5-5-layer-decomposition"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
       "docsUrl": "https://docs.kie.ai/market/z-image/z-image.md",
       "name": "Z-Image",
       "family": "Z-image",
@@ -286,18 +322,6 @@
       "unsupported": 0
     },
     {
-      "docsUrl": "https://docs.kie.ai/market/flux2/pro-image-to-image.md",
-      "name": "Flux-2 - Pro Image to Image",
-      "family": "Flux-2",
-      "description": "Image generation by flux-2/pro-image-to-image",
-      "cache": "data/sources/market/flux2/pro-image-to-image.md",
-      "modelIds": [
-        "flux-2/pro-image-to-image"
-      ],
-      "status": "imported",
-      "unsupported": 0
-    },
-    {
       "docsUrl": "https://docs.kie.ai/market/flux2/pro-text-to-image.md",
       "name": "Flux-2 - Pro Text to Image",
       "family": "Flux-2",
@@ -305,6 +329,18 @@
       "cache": "data/sources/market/flux2/pro-text-to-image.md",
       "modelIds": [
         "flux-2/pro-text-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/flux2/pro-image-to-image.md",
+      "name": "Flux-2 - Pro Image to Image",
+      "family": "Flux-2",
+      "description": "Image generation by flux-2/pro-image-to-image",
+      "cache": "data/sources/market/flux2/pro-image-to-image.md",
+      "modelIds": [
+        "flux-2/pro-image-to-image"
       ],
       "status": "imported",
       "unsupported": 0
@@ -449,6 +485,78 @@
       "cache": "data/sources/market/gpt/gpt-image-2-5-sunburst-image-to-image.md",
       "modelIds": [
         "gpt-image-2-5-sunburst-image-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/gpt/gpt-image-2-6-flare-text-to-image.md",
+      "name": "GPT Image 2.6 Flare - Text to Image",
+      "family": "GPT Image",
+      "description": "## Create Task",
+      "cache": "data/sources/market/gpt/gpt-image-2-6-flare-text-to-image.md",
+      "modelIds": [
+        "gpt-image-2-6/flare-text-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/gpt/gpt-image-2-6-flare-image-to-image.md",
+      "name": "GPT Image 2.6 Flare - Image to Image",
+      "family": "GPT Image",
+      "description": "## Create Task",
+      "cache": "data/sources/market/gpt/gpt-image-2-6-flare-image-to-image.md",
+      "modelIds": [
+        "gpt-image-2-6/flare-image-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/gpt/gpt-image-2-6-sunburst-text-to-image.md",
+      "name": "GPT Image 2.6 Sunburst - Text to Image",
+      "family": "GPT Image",
+      "description": "## Create Task",
+      "cache": "data/sources/market/gpt/gpt-image-2-6-sunburst-text-to-image.md",
+      "modelIds": [
+        "gpt-image-2-6/sunburst-text-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/gpt/gpt-image-2-6-sunburst-image-to-image.md",
+      "name": "GPT Image 2.6 Sunburst - Image to Image",
+      "family": "GPT Image",
+      "description": "## Create Task",
+      "cache": "data/sources/market/gpt/gpt-image-2-6-sunburst-image-to-image.md",
+      "modelIds": [
+        "gpt-image-2-6/sunburst-image-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/gpt/gpt-image-2-6-economy-text-to-image.md",
+      "name": "GPT Image 2.6 Economy - Text to Image",
+      "family": "GPT Image",
+      "description": "## Create Task",
+      "cache": "data/sources/market/gpt/gpt-image-2-6-economy-text-to-image.md",
+      "modelIds": [
+        "gpt-image-2-6/economy-text-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/gpt/gpt-image-2-6-economy-image-to-image.md",
+      "name": "GPT Image 2.6 Economy - Image to Image",
+      "family": "GPT Image",
+      "description": "## Create Task",
+      "cache": "data/sources/market/gpt/gpt-image-2-6-economy-image-to-image.md",
+      "modelIds": [
+        "gpt-image-2-6/economy-image-to-image"
       ],
       "status": "imported",
       "unsupported": 0
@@ -766,6 +874,30 @@
       "unsupported": 0
     },
     {
+      "docsUrl": "https://docs.kie.ai/market/flux3/klein-text-to-image.md",
+      "name": "FLUX 3 Klein Text to Image",
+      "family": "Flux-3",
+      "description": "",
+      "cache": "data/sources/market/flux3/klein-text-to-image.md",
+      "modelIds": [
+        "flux-3/klein-text-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/flux3/klein-edit-image.md",
+      "name": "FLUX 3 Klein Edit Image",
+      "family": "Flux-3",
+      "description": "",
+      "cache": "data/sources/market/flux3/klein-edit-image.md",
+      "modelIds": [
+        "flux-3/klein-edit-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
       "docsUrl": "https://docs.kie.ai/4o-image-api/generate-4-o-image.md",
       "name": "Generate 4o Image",
       "family": "4o Image API",
@@ -785,6 +917,78 @@
       "cache": "data/sources/flux-kontext-api/generate-or-edit-image.md",
       "modelIds": [
         "flux1-kontext"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/kie/image-upscale.md",
+      "name": "Kie - Image Upscale",
+      "family": "Kie",
+      "description": "Upscale an image by `1x`, `2x`, `4x`, or `8x` while keeping the original aspect ratio. Detail is restored generatively, and text regions are upscaled with a fidelity pass so the text is never rewritten.",
+      "cache": "data/sources/market/kie/image-upscale.md",
+      "modelIds": [
+        "kie/image-upscale"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/kie/nsfw-moderation.md",
+      "name": "KIE NSFW Moderation",
+      "family": "Kie",
+      "description": "Check text, one image, or both in a single request with KIE NSFW Moderation and get a `pass` or `block` verdict for sexual content at the `adult`, `social` or `strict` level. Every result also includes the NSFW level and separate details for the text and the image. The model uses the parameter `model=kie/nsfw-moderation`. Try it online and see pricing on the [KIE NSFW Moderation API page](https://kie.ai/nsfw-moderation).",
+      "cache": "data/sources/market/kie/nsfw-moderation.md",
+      "modelIds": [
+        "kie/nsfw-moderation"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/minimax-h3/text-to-image.md",
+      "name": "MiniMax H3 Text-to-Image",
+      "family": "MiniMax H3",
+      "description": "Generate an image from a text prompt with MiniMax-H3-Image.",
+      "cache": "data/sources/market/minimax-h3/text-to-image.md",
+      "modelIds": [
+        "minimax-h3/text-to-image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/minimax-h3/image-edit.md",
+      "name": "MiniMax H3 Image Editing",
+      "family": "MiniMax H3",
+      "description": "Edit or compose images from 1–16 reference images with MiniMax-H3-Image. Refer to the images in the prompt as `<Picture 1>`, `<Picture 2>`, … in upload order.",
+      "cache": "data/sources/market/minimax-h3/image-edit.md",
+      "modelIds": [
+        "minimax-h3/image-edit"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/kling-4-0/image.md",
+      "name": "Kling 4.0 Image",
+      "family": "Kling",
+      "description": "Generate images with Kling Image 4.0. One endpoint covers both text-to-image and image-to-image: omit `image_urls` for pure text-to-image, or provide reference images and mention them in `prompt` as `@image_1`, `@image_2` …. Use `mode=series` to generate a coherent set of images.",
+      "cache": "data/sources/market/kling-4-0/image.md",
+      "modelIds": [
+        "kling-4-0/image"
+      ],
+      "status": "imported",
+      "unsupported": 0
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/market/kling-4-0/long-image.md",
+      "name": "Kling 4.0 Long Image",
+      "family": "Kling",
+      "description": "Generate one complete long image with Kling Image 4.0. Each task produces exactly one long image; the number of images cannot be set.",
+      "cache": "data/sources/market/kling-4-0/long-image.md",
+      "modelIds": [
+        "kling-4-0/long-image"
       ],
       "status": "imported",
       "unsupported": 0
@@ -860,6 +1064,18 @@
       "reason": "Non-English documentation"
     },
     {
+      "docsUrl": "https://docs.kie.ai/46827055e0.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/seedream/5-5-image-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/46827286e0.md",
+      "reason": "Non-English documentation"
+    },
+    {
       "docsUrl": "https://docs.kie.ai/cn/market/z-image/z-image.md",
       "reason": "Non-English documentation"
     },
@@ -916,6 +1132,14 @@
       "reason": "Non-English documentation"
     },
     {
+      "docsUrl": "https://docs.kie.ai/cn/market/flux3/klein-text-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/flux3/klein-edit-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
       "docsUrl": "https://docs.kie.ai/cn/market/grok-imagine-image-2-0/text-to-image.md",
       "reason": "Non-English documentation"
     },
@@ -953,6 +1177,30 @@
     },
     {
       "docsUrl": "https://docs.kie.ai/cn/market/gpt/gpt-image-2-5-sunburst-image-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/gpt/gpt-image-2-6-flare-text-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/gpt/gpt-image-2-6-flare-image-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/gpt/gpt-image-2-6-sunburst-text-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/gpt/gpt-image-2-6-sunburst-image-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/gpt/gpt-image-2-6-economy-text-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/gpt/gpt-image-2-6-economy-image-to-image.md",
       "reason": "Non-English documentation"
     },
     {
@@ -1065,6 +1313,30 @@
     },
     {
       "docsUrl": "https://docs.kie.ai/cn/market/wan/2-7-image-pro.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/kie/image-upscale.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/kie/nsfw-moderation.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/minimax-h3/text-to-image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/minimax-h3/image-edit.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/kling-4-0/image.md",
+      "reason": "Non-English documentation"
+    },
+    {
+      "docsUrl": "https://docs.kie.ai/cn/market/kling-4-0/long-image.md",
       "reason": "Non-English documentation"
     }
   ],

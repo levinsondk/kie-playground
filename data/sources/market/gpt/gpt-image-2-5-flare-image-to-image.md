@@ -168,7 +168,9 @@ paths:
                           name: ''
                           value: '9:21'
                     resolution:
-                      description: Image resolution
+                      description: >-
+                        Image resolution. The background parameter is only
+                        available at 1K.
                       enum:
                         - 1K
                         - 2K
@@ -185,7 +187,11 @@ paths:
                           name: ''
                           value: 4K
                     background:
-                      description: 'Image background '
+                      description: >-
+                        Image background
+
+                        Note: This parameter is only supported when the
+                        resolution is 1K.
                       enum:
                         - transparent
                         - opaque
@@ -230,7 +236,7 @@ paths:
                 input_urls:
                   - https://example.com/
                 aspect_ratio: auto
-                resolution: 4K
+                resolution: 1K
                 background: transparent
       responses:
         '200':

@@ -18,9 +18,10 @@ export function discoverDocuments(index) {
     if (!match) continue;
     const [, category, name, link, description] = match;
     const url = new URL(link);
+    const hasCjk = /[\u3400-\u9fff\uf900-\ufaff]/.test(`${name} ${description}`);
     let reason;
     if (url.origin !== 'https://docs.kie.ai') reason = 'Not an official documentation URL';
-    else if (/^\/cn(?:\/|\.|$)/i.test(url.pathname)) reason = 'Non-English documentation';
+    else if (/^\/cn(?:\/|\.|$)/i.test(url.pathname) || hasCjk) reason = 'Non-English documentation';
     else if (/callbacks?/i.test(`${url.pathname} ${name}`)) reason = 'Callback documentation';
     else if (!url.pathname.endsWith('.md')) reason = 'Not a Markdown API document';
     if (reason) { excluded.push({ docsUrl: link, reason }); continue; }
@@ -214,9 +215,9 @@ async function mapBounded(items, limit, worker) {
   return output;
 }
 
-export async function syncCatalog({ root = ROOT, fetchImpl = fetch, allowRemovals = false, concurrency = 6 } = {}) {
+export async function syncCatalog({ root = ROOT, dataDir = process.env.CATALOG_DATA_DIR ? resolve(process.env.CATALOG_DATA_DIR) : resolve(root, 'data'), fetchImpl = fetch, allowRemovals = false, concurrency = 6 } = {}) {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 16) throw new Error('Concurrency must be an integer from 1 to 16');
-  const data = resolve(root, 'data');
+  const data = dataDir;
   const sources = resolve(data, 'sources');
   const reportPath = resolve(data, 'coverage.json');
   const updatedAt = new Date().toISOString();

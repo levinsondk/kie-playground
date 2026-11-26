@@ -224,10 +224,7 @@ paths:
                         x-apidog-orders:
                           - hex
                           - ratio
-                        x--orders:
-                          - hex
-                          - ratio
-                        x--ignore-properties: []
+                        x-apidog-ignore-properties: []
                     bbox_list:
                       type: array
                       description: >-
@@ -259,6 +256,12 @@ paths:
                       maximum: 2147483647
                       examples:
                         - 0
+                    nsfw_checker:
+                      type: boolean
+                      description: >-
+                        Defaults to false. When false, no additional content
+                        filtering is applied and results are returned directly
+                        by the model.
                   required:
                     - prompt
                   x-apidog-orders:
@@ -295,28 +298,13 @@ paths:
                   x-apidog-refs:
                     01KWKM3Z0W5ZTEMZEDV632Q54X:
                       $ref: '#/components/schemas/nsfw_checker'
-                  x--orders:
-                    - prompt
-                    - input_urls
-                    - aspect_ratio
-                    - enable_sequential
-                    - 'n'
-                    - resolution
-                    - thinking_mode
-                    - color_palette
-                    - bbox_list
-                    - watermark
-                    - seed
-                  x--ignore-properties: []
+                  x-apidog-ignore-properties:
+                    - nsfw_checker
               x-apidog-orders:
                 - model
                 - callBackUrl
                 - input
-              x--orders:
-                - model
-                - callBackUrl
-                - input
-              x--ignore-properties: []
+              x-apidog-ignore-properties: []
             examples: {}
       responses:
         '200':
@@ -325,14 +313,61 @@ paths:
             application/json:
               schema:
                 type: object
-                properties: {}
+                properties:
+                  code:
+                    type: integer
+                    description: >-
+                      Status code of the request. The HTTP status is 200 even
+                      when the request fails, so always check this field: 200
+                      means success; any other value means the request failed
+                      and msg describes the reason. Common values: 401 invalid
+                      or missing API key; 402 insufficient credits; 429 rate
+                      limit exceeded; 422 or 500 the request could not be
+                      processed (read msg and check your parameters before
+                      retrying).
+                    enum:
+                      - 200
+                      - 401
+                      - 402
+                      - 404
+                      - 422
+                      - 429
+                      - 433
+                      - 455
+                      - 500
+                      - 501
+                      - 505
+                  msg:
+                    type: string
+                    description: Response message, error description upon failure
+                    examples:
+                      - success
+                  data:
+                    type: object
+                    required:
+                      - taskId
+                    properties:
+                      taskId:
+                        type: string
+                        description: >-
+                          The task ID can be used with the "Get Task Details"
+                          endpoint to query the task status.
+                        examples:
+                          - dc1928bfcbc77cb6c85f3359a9c718b3
+                    x-apidog-orders:
+                      - taskId
+                    x-apidog-ignore-properties: []
                 x-apidog-orders:
                   - 01KN70Z3PJ58VSVYS7VAV8D4BV
+                required:
+                  - data
                 x-apidog-refs:
                   01KN70Z3PJ58VSVYS7VAV8D4BV:
                     $ref: '#/components/schemas/response%20not%20with%20recordId'
-                x--orders: []
-                x--ignore-properties: []
+                x-apidog-ignore-properties:
+                  - code
+                  - msg
+                  - data
           headers: {}
           x-apidog-name: Success
         '500':
@@ -387,8 +422,7 @@ paths:
                     type: object
                     properties: {}
                     x-apidog-orders: []
-                    x--orders: []
-                    x--ignore-properties: []
+                    x-apidog-ignore-properties: []
                 x-apidog-orders:
                   - code
                   - msg
@@ -397,11 +431,7 @@ paths:
                   - code
                   - msg
                   - data
-                x--orders:
-                  - code
-                  - msg
-                  - data
-                x--ignore-properties: []
+                x-apidog-ignore-properties: []
               example:
                 code: 500
                 msg: >-
@@ -596,9 +626,7 @@ components:
             applied and results are returned directly by the model.
       x-apidog-orders:
         - nsfw_checker
-      x--orders:
-        - nsfw_checker
-      x--ignore-properties: []
+      x-apidog-ignore-properties: []
       x-apidog-folder: ''
     CallbackUrl:
       type: string
@@ -669,18 +697,12 @@ components:
                 - dc1928bfcbc77cb6c85f3359a9c718b3
           x-apidog-orders:
             - taskId
-          x--orders:
-            - taskId
-          x--ignore-properties: []
+          x-apidog-ignore-properties: []
       x-apidog-orders:
         - code
         - msg
         - data
-      x--orders:
-        - code
-        - msg
-        - data
-      x--ignore-properties: []
+      x-apidog-ignore-properties: []
       x-apidog-folder: ''
   securitySchemes:
     BearerAuth:

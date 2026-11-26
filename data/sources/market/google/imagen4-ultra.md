@@ -178,21 +178,12 @@ paths:
                     - negative_prompt
                     - aspect_ratio
                     - seed
-                  x--orders:
-                    - prompt
-                    - negative_prompt
-                    - aspect_ratio
-                    - seed
-                  x--ignore-properties: []
+                  x-apidog-ignore-properties: []
               x-apidog-orders:
                 - model
                 - callBackUrl
                 - input
-              x--orders:
-                - model
-                - callBackUrl
-                - input
-              x--ignore-properties: []
+              x-apidog-ignore-properties: []
             example:
               model: google/imagen4-ultra
               callBackUrl: https://your-domain.com/api/callback
@@ -276,8 +267,7 @@ paths:
                     type: object
                     properties: {}
                     x-apidog-orders: []
-                    x--orders: []
-                    x--ignore-properties: []
+                    x-apidog-ignore-properties: []
                 x-apidog-orders:
                   - code
                   - msg
@@ -286,11 +276,7 @@ paths:
                   - code
                   - msg
                   - data
-                x--orders:
-                  - code
-                  - msg
-                  - data
-                x--ignore-properties: []
+                x-apidog-ignore-properties: []
               example:
                 code: 500
                 msg: >-
@@ -540,18 +526,12 @@ components:
                 - dc1928bfcbc77cb6c85f3359a9c718b3
           x-apidog-orders:
             - taskId
-          x--orders:
-            - taskId
-          x--ignore-properties: []
+          x-apidog-ignore-properties: []
       x-apidog-orders:
         - code
         - msg
         - data
-      x--orders:
-        - code
-        - msg
-        - data
-      x--ignore-properties: []
+      x-apidog-ignore-properties: []
       x-apidog-folder: ''
   securitySchemes:
     BearerAuth:

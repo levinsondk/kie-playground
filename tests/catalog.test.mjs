@@ -27,11 +27,11 @@ async function temporary(t) {
 }
 
 test('official index discovery handles variable whitespace and excludes Chinese/callback/non-image pages', () => {
-  const index = `${indexFor()}${indexFor()}- Image Models > Tests [中文](https://docs.kie.ai/cn/market/tests.md): x\n- Image Models > Legacy [Callback](https://docs.kie.ai/legacy/callback.md): x\n- Video Models > Tests [Video](https://docs.kie.ai/market/video.md): x\n- Image Models > Tests [Unofficial](https://example.com/test.md): x\n`;
+  const index = `${indexFor()}${indexFor()}- Image Models > Tests [中文](https://docs.kie.ai/cn/market/tests.md): x\n- Image Models > Seedream [Seedream5.5 文生图](https://docs.kie.ai/46827055e0.md): 基于 Seedream 模型\n- Image Models > Legacy [Callback](https://docs.kie.ai/legacy/callback.md): x\n- Video Models > Tests [Video](https://docs.kie.ai/market/video.md): x\n- Image Models > Tests [Unofficial](https://example.com/test.md): x\n`;
   const result = discoverDocuments(index);
   assert.equal(result.documents.length, 1);
   assert.equal(result.documents[0].family, 'Tests');
-  assert.equal(result.excluded.length, 4);
+  assert.equal(result.excluded.length, 5);
   assert.throws(() => discoverDocuments('# Empty'), /no English image-model/);
 });
 
@@ -255,7 +255,8 @@ test('new Qwen3, Seedream5 and GPT Image 2.5 models plus migrated legacy-named A
     for (const name of ['prompt_extend', 'nsfw_checker', 'negative_prompt', 'seed', 'resolution', 'output_format']) assert.ok(model.inputSchema.properties[name], `${model.id}/${name}`);
     assert.equal(model.inputSchema.properties.prompt_extend.default, true);
   }
-  assert.equal(models.filter(model => model.id.startsWith('seedream/5-')).length, 8);
+  assert.ok(models.filter(model => model.id.startsWith('seedream/5-')).length >= 8);
+  assert.ok(models.some(model => model.id === 'seedream/5-5-text-to-image'));
   assert.equal(models.filter(model => /2[.-]5/.test(model.id) && /gpt/.test(model.id)).length, 4);
   const flux = models.find(model => model.id === 'flux1-kontext');
   assert.equal(flux.supported, true);

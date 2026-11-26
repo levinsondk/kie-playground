@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { createApp } from '../server.mjs';
 import { buildPayload, kieRequest, unpackResult, isPublicAddress } from '../lib/kie.mjs';
+import { byteplusProvider } from '../lib/providers/byteplus.mjs';
 test('download addresses exclude private, loopback and mapped IPv6',()=>{
  for(const ip of ['127.0.0.1','10.1.1.1','169.254.169.254','192.168.1.1','172.16.0.1','100.64.0.1','224.0.0.1','::1','::ffff:127.0.0.1','fd00::1','fe80::1','2001:db8::1'])assert.equal(isPublicAddress(ip),false,ip);
  for(const ip of ['1.1.1.1','8.8.8.8','2606:4700:4700::1111'])assert.equal(isPublicAddress(ip),true,ip);
@@ -188,4 +189,145 @@ test('on the local network, other devices need the access link and this machine 
   assert.equal((await fetch(`http://127.0.0.1:${port}/api/health`)).status,200,'this machine needs no link');
   assert.equal((await createApp(options)).locals.accessToken,token,'devices stay signed in across restarts');
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));await fs.rm(dir,{recursive:true,force:true});}
+});
+
+test('BytePlus ModelArk provider: payload building, custom endpoint IDs, b64_json caching, local references, and region switching', async t => {
+ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bp-tests-'));
+ const catalogFile = path.join(dir, 'catalog.json');
+ await fs.writeFile(catalogFile, JSON.stringify({ models: [model] }));
+ const pngB64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ZkAAAAASUVORK5CYII=';
+ const calls = [];
+ const upstream = async (url, options = {}) => {
+  calls.push({ url, options });
+  if (url.endsWith('/api/v3/models')) {
+   if (options.headers?.Authorization === 'Bearer bad-key') return json({ error: { code: 'AuthenticationError', message: 'Invalid key' } }, 401);
+   return json({ data: [] });
+  }
+  if (url.endsWith('/api/v3/images/generations')) {
+   const sent = JSON.parse(options.body);
+   if (sent.response_format === 'b64_json') {
+    return json({ model: sent.model, created: 1700000000, data: [{ b64_json: pngB64, size: '2048x2048', output_format: 'png' }], usage: { generated_images: 1, total_tokens: 16384 } });
+   }
+   return json({ model: sent.model, created: 1700000000, data: [{ url: 'https://example.com/bp-out.png', size: '2048x2048' }], usage: { generated_images: 1, total_tokens: 16384 } });
+  }
+  if (url === 'https://example.com/bp-out.png') return new Response(Buffer.from(pngB64, 'base64'), { headers: { 'content-type': 'image/png' } });
+  throw new Error(`Unexpected URL: ${url}`);
+ };
+
+ const app = await createApp({ fetchImpl: upstream, storageDir: dir, catalogFile, envFile: path.join(dir, '.env') });
+ const server = app.listen(0, '127.0.0.1');
+ await new Promise(r => server.once('listening', r));
+ const base = `http://127.0.0.1:${server.address().port}`;
+ const req = (p, body, method = body ? 'POST' : 'GET', headers = {}) =>
+  fetch(base + p, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
+
+ try {
+  await t.test('BytePlus payload validation and endpoint_id override', () => {
+   const m = byteplusProvider.models.find(x => x.id === 'byteplus/dola-seedream-5-5-261028');
+   assert.deepEqual(
+    byteplusProvider.buildPayload(m, { prompt: 'A red apple', watermark: false, image: ['https://example.com/ref.png'] }, { endpoint_id: 'ep-2026-skip' }),
+    { model: 'ep-2026-skip', prompt: 'A red apple', watermark: false, image: 'https://example.com/ref.png' },
+   );
+   assert.throws(() => byteplusProvider.buildPayload(m, { layer_decomposition: true }), /exactly 1 reference image/);
+   assert.throws(() => byteplusProvider.buildPayload(m, { prompt: 'x', output_format: 'jpeg', background: 'transparent' }), /requires output_format to be png/);
+  });
+
+  await t.test('connect BytePlus key, switch region, upload local reference, and generate b64_json', async () => {
+   assert.equal((await req('/api/connections/byteplus', { key: 'bad-key' })).status, 401);
+   const conn = await (await req('/api/connections/byteplus', { key: 'bp-good-key', region: 'eu-west-1' })).json();
+   assert.equal(conn.connected, true);
+   assert.equal(conn.region, 'eu-west-1');
+   assert.match(calls.at(-1).url, /ark\.eu-west\.bytepluses\.com\/api\/v3\/models$/);
+
+   const up = await fetch(`${base}/api/upload?provider=byteplus`, {
+    method: 'POST', headers: { 'Content-Type': 'image/png', 'X-Filename': 'ref.png' }, body: Buffer.from(pngB64, 'base64'),
+   });
+   assert.equal(up.status, 200);
+   const { url: refUrl } = await up.json();
+   assert.match(refUrl, /^\/api\/reference\/[0-9a-f-]{36}$/);
+   assert.equal((await fetch(base + refUrl)).status, 200);
+
+   const createdRes = await req('/api/jobs', {
+    model: 'byteplus/dola-seedream-5-5-261028',
+    input: { prompt: 'Ceramic mug', image: [refUrl], response_format: 'b64_json', watermark: false },
+    options: { endpoint_id: 'ep-custom-123' },
+   });
+   assert.equal(createdRes.status, 201);
+   const created = await createdRes.json();
+   assert.equal(created.provider, 'byteplus');
+
+   let polled;
+   for (let i = 0; i < 20; i++) {
+    polled = await (await req(`/api/jobs/${created.id}`)).json();
+    if (polled.state !== 'generating') break;
+    await new Promise(r => setTimeout(r, 20));
+   }
+   assert.equal(polled.state, 'success');
+   assert.equal(polled.urls.length, 1);
+   assert.equal(polled.usage.total_tokens, 16384);
+   const genCall = calls.find(c => c.url.endsWith('/images/generations'));
+   const genBody = JSON.parse(genCall.options.body);
+   assert.equal(genBody.model, 'ep-custom-123');
+   assert.match(genBody.image, /^data:image\/png;base64,/);
+
+   const imgRes = await fetch(`${base}/api/image?job=${created.id}&index=0`);
+   assert.equal(imgRes.status, 200);
+   assert.equal(imgRes.headers.get('content-type'), 'image/png');
+   const dlRes = await fetch(`${base}/api/download?job=${created.id}&index=0`);
+   assert.match(dlRes.headers.get('content-disposition'), /byteplus-/);
+  });
+ } finally {
+  server.closeAllConnections();
+  await new Promise(r => server.close(r));
+  await fs.rm(dir, { recursive: true, force: true });
+ }
+});
+
+test('hosted mode gates access behind passcode login and allows HTTPS origin on configured host', async () => {
+ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hosted-tests-'));
+ const catalogFile = path.join(dir, 'catalog.json');
+ await fs.writeFile(catalogFile, JSON.stringify({ models: [model] }));
+ const app = await createApp({ storageDir: dir, catalogFile, envFile: path.join(dir, '.env'), publicHosts: ['img.lvnsn.me'], passcode: 'top-secret-pass' });
+ const server = app.listen(0, '127.0.0.1');
+ await new Promise(r => server.once('listening', r));
+ const port = server.address().port;
+ const { request: httpRequest } = await import('node:http');
+ const rawReq = (reqPath, { method = 'GET', headers = {}, body } = {}) => new Promise((resolve, reject) => {
+  const r = httpRequest({ host: '127.0.0.1', port, path: reqPath, method, headers }, res => {
+   const chunks = [];
+   res.on('data', c => chunks.push(c));
+   res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(chunks).toString('utf8') }));
+  });
+  r.on('error', reject);
+  if (body) r.write(body);
+  r.end();
+ });
+ try {
+  // Direct loopback healthcheck works without auth (Docker healthcheck).
+  assert.equal((await rawReq('/api/health', { headers: { Host: '127.0.0.1' } })).status, 200);
+  // Hosted domain without auth returns HTML login page for / and 401 JSON for /api/*.
+  const page = await rawReq('/', { headers: { Host: 'img.lvnsn.me', 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '203.0.113.5' } });
+  assert.equal(page.status, 401);
+  assert.match(page.text, /Sign in/);
+  const apiBlocked = await rawReq('/api/catalog', { headers: { Host: 'img.lvnsn.me', 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '203.0.113.5' } });
+  assert.equal(apiBlocked.status, 401);
+  // Login sets HttpOnly Secure cookie.
+  const loginBody = JSON.stringify({ token: 'top-secret-pass' });
+  const login = await rawReq('/api/auth/login', {
+   method: 'POST',
+   headers: { Host: 'img.lvnsn.me', Origin: 'https://img.lvnsn.me', 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '203.0.113.5', 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(loginBody) },
+   body: loginBody,
+  });
+  assert.equal(login.status, 200);
+  const setCookie = login.headers['set-cookie'][0];
+  assert.match(setCookie, /HttpOnly/);
+  assert.match(setCookie, /Secure/);
+  const cookie = setCookie.split(';')[0];
+  const apiOk = await rawReq('/api/catalog', { headers: { Host: 'img.lvnsn.me', Origin: 'https://img.lvnsn.me', 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '203.0.113.5', Cookie: cookie } });
+  assert.equal(apiOk.status, 200);
+ } finally {
+  server.closeAllConnections();
+  await new Promise(r => server.close(r));
+  await fs.rm(dir, { recursive: true, force: true });
+ }
 });

@@ -67,6 +67,20 @@ paths:
           application/json:
             schema:
               properties:
+                model:
+                  default: qwen3/text-to-image
+                  description: >-
+                    The model name used for generation. This field is required.
+                    This endpoint must use the `qwen3/text-to-image` model.
+                  enum:
+                    - qwen3/text-to-image
+                  examples:
+                    - qwen3/text-to-image
+                  type: string
+                  x-apidog-enum:
+                    - description: ''
+                      name: ''
+                      value: qwen3/text-to-image
                 callBackUrl:
                   description: >-
                     Callback URL for task completion notifications. Optional
@@ -80,6 +94,26 @@ paths:
                 input:
                   description: Input parameters for the text-to-image generation task.
                   properties:
+                    prompt:
+                      description: >-
+                        The positive prompt that describes the image content,
+                        style, and composition you want to generate or edit.
+                        Both Chinese and English are supported.
+                      examples:
+                        - >-
+                          A futuristic city at sunset, cinematic lighting, ultra
+                          detailed.
+                      maxLength: 5000
+                      minLength: 1
+                      type: string
+                    resolution:
+                      description: The output image resolution.
+                      enum:
+                        - 1K
+                        - 2K
+                      examples:
+                        - 1K
+                      type: string
                     image_size:
                       default: '16:9'
                       description: 'The output image size. '
@@ -95,6 +129,24 @@ paths:
                       examples:
                         - '1:1'
                       type: string
+                    output_format:
+                      description: 'Output format: png or jpeg. Set this field explicitly.'
+                      enum:
+                        - png
+                        - jpeg
+                      examples:
+                        - png
+                      type: string
+                    prompt_extend:
+                      default: true
+                      description: >-
+                        Whether to enable intelligent prompt rewriting. Default:
+                        true (recommended). When enabled, the model optimizes
+                        the positive prompt, which significantly improves
+                        results for simple descriptions.
+                      examples:
+                        - true
+                      type: boolean
                     negative_prompt:
                       description: >-
                         The negative prompt that describes content you do not
@@ -104,6 +156,15 @@ paths:
                       maxLength: 5000
                       minLength: 0
                       type: string
+                    seed:
+                      description: >-
+                        Random seed, 0–2147483647. If omitted, a random seed is
+                        used.
+                      examples:
+                        - 1
+                      maximum: 2147483647
+                      minimum: 0
+                      type: integer
                     nsfw_checker:
                       default: false
                       description: >-
@@ -117,53 +178,6 @@ paths:
                       examples:
                         - false
                       type: boolean
-                    output_format:
-                      description: 'Output format: png or jpeg. Set this field explicitly.'
-                      enum:
-                        - png
-                        - jpeg
-                      examples:
-                        - png
-                      type: string
-                    prompt:
-                      description: >-
-                        The positive prompt that describes the image content,
-                        style, and composition you want to generate or edit.
-                        Both Chinese and English are supported.
-                      examples:
-                        - >-
-                          A futuristic city at sunset, cinematic lighting, ultra
-                          detailed.
-                      maxLength: 5000
-                      minLength: 1
-                      type: string
-                    prompt_extend:
-                      default: true
-                      description: >-
-                        Whether to enable intelligent prompt rewriting. Default:
-                        true (recommended). When enabled, the model optimizes
-                        the positive prompt, which significantly improves
-                        results for simple descriptions.
-                      examples:
-                        - true
-                      type: boolean
-                    resolution:
-                      description: The output image resolution.
-                      enum:
-                        - 1K
-                        - 2K
-                      examples:
-                        - 1K
-                      type: string
-                    seed:
-                      description: >-
-                        Random seed, 0–2147483647. If omitted, a random seed is
-                        used.
-                      examples:
-                        - 1
-                      maximum: 2147483647
-                      minimum: 0
-                      type: integer
                   required:
                     - prompt
                   type: object
@@ -176,43 +190,16 @@ paths:
                     - negative_prompt
                     - seed
                     - nsfw_checker
-                  x--orders:
-                    - image_size
-                    - negative_prompt
-                    - nsfw_checker
-                    - output_format
-                    - prompt
-                    - prompt_extend
-                    - resolution
-                    - seed
-                  x--ignore-properties: []
-                model:
-                  default: qwen3/text-to-image
-                  description: >-
-                    The model name used for generation. This field is required.
-                    This endpoint must use the `qwen3/text-to-image` model.
-                  enum:
-                    - qwen3/text-to-image
-                  examples:
-                    - qwen3/text-to-image
-                  type: string
-                  x-apidog-enum:
-                    - description: ''
-                      name: ''
-                      value: qwen3/text-to-image
+                  x-apidog-ignore-properties: []
               required:
-                - input
                 - model
+                - input
               type: object
               x-apidog-orders:
                 - model
                 - callBackUrl
                 - input
-              x--orders:
-                - callBackUrl
-                - input
-                - model
-              x--ignore-properties: []
+              x-apidog-ignore-properties: []
             example:
               model: qwen3/text-to-image
               callBackUrl: https://your-domain.com/api/callback
@@ -457,18 +444,12 @@ components:
                 - dc1928bfcbc77cb6c85f3359a9c718b3
           x-apidog-orders:
             - taskId
-          x--orders:
-            - taskId
-          x--ignore-properties: []
+          x-apidog-ignore-properties: []
       x-apidog-orders:
         - code
         - msg
         - data
-      x--orders:
-        - code
-        - msg
-        - data
-      x--ignore-properties: []
+      x-apidog-ignore-properties: []
       x-apidog-folder: ''
   securitySchemes:
     BearerAuth:

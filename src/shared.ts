@@ -6,6 +6,8 @@ export type Settings = { input: Values; options: Values };
 const omitted = '\u0000omitted';
 const references = ['image_urls', 'image_url', 'input_urls', 'image_input', 'image', 'input_image', 'files_url', 'file_url', 'reference_image_urls'];
 const synonyms: Record<string, string> = { nsfw_checker: 'safety_checker', enable_safety_checker: 'safety_checker', expand_prompt: 'enhance_prompt', prompt_extend: 'enhance_prompt', prompt_upsampling: 'enhance_prompt', n: 'num_images' };
+// Per-model fields (like BytePlus endpoint_id overrides) should never leak onto a different model.
+const perModelFields = new Set(['endpoint_id']);
 
 // Named sizes such as portrait_16_9 describe the same shape as plain ratios such as 9:16.
 function ratio(value: string) {
@@ -16,20 +18,22 @@ function ratio(value: string) {
 }
 const comparable = (value: unknown) => typeof value === 'string' ? ratio(value) || value.toLowerCase().replace(/^jpg$/, 'jpeg') : String(value);
 
-function sharedKey(name: string, s: Schema) {
+function sharedKey(name: string, s: Schema, modelId?: string) {
+  if (perModelFields.has(name) && modelId) return `${name}:${modelId}`;
   if (references.includes(name)) return 'references';
   if (synonyms[name]) return synonyms[name];
   const options = s.enum?.filter(option => option !== 'auto') || [];
   if (options.length && options.every(option => typeof option === 'string' && ratio(option))) return 'aspect_ratio';
   if (options.length && options.every(option => typeof option === 'string' && /^\d+(\.\d+)?K$/.test(option))) return 'resolution';
+  if (name === 'size' && Array.isArray(s.examples) && s.examples.some(x => typeof x === 'string' && /^\d+(\.\d+)?K$/.test(x))) return 'resolution';
   return name;
 }
 
 // A field named after its shared key claims it first; any other field competing for a taken key keeps its own name.
-export function sharedKeys(schema: Schema) {
+export function sharedKeys(schema: Schema, modelId?: string) {
   const keys: Record<string, string> = {}, taken = new Set<string>();
-  const fields = Object.entries(schema.properties || {}).sort(([a, x], [b, y]) => Number(sharedKey(b, y) === b) - Number(sharedKey(a, x) === a));
-  for (const [name, s] of fields) { const key = sharedKey(name, s); keys[name] = taken.has(key) ? name : key; taken.add(keys[name]); }
+  const fields = Object.entries(schema.properties || {}).sort(([a, x], [b, y]) => Number(sharedKey(b, y, modelId) === b) - Number(sharedKey(a, x, modelId) === a));
+  for (const [name, s] of fields) { const key = sharedKey(name, s, modelId); keys[name] = taken.has(key) ? name : key; taken.add(keys[name]); }
   return keys;
 }
 
@@ -50,8 +54,8 @@ function adapt(s: Schema, input: unknown): unknown {
 }
 
 // The model's values: the current setting where it applies, otherwise the documented default.
-export function resolve(schema: Schema, values: Values): Values {
-  const keys = sharedKeys(schema), fallback = (defaults(schema) || {}) as Values, result: Values = {};
+export function resolve(schema: Schema, values: Values, modelId?: string): Values {
+  const keys = sharedKeys(schema, modelId), fallback = (defaults(schema) || {}) as Values, result: Values = {};
   for (const [name, s] of Object.entries(schema.properties || {})) {
     const value = values[keys[name]];
     if (value === omitted && !schema.required?.includes(name)) continue;

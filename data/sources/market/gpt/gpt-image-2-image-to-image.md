@@ -55,17 +55,6 @@ paths:
           application/json:
             schema:
               properties:
-                model:
-                  default: gpt-image-2-image-to-image
-                  description: >-
-                    The model name used for generation. This field is required.
-                    This endpoint must use the `gpt-image-2-image-to-image`
-                    model.
-                  enum:
-                    - gpt-image-2-image-to-image
-                  examples:
-                    - gpt-image-2-image-to-image
-                  type: string
                 callBackUrl:
                   description: >-
                     Callback URL for task completion notifications. Optional
@@ -81,22 +70,6 @@ paths:
                 input:
                   description: Input parameters for the image-to-image task.
                   properties:
-                    prompt:
-                      description: Text prompts, up to 20,000 characters.
-                      examples:
-                        - >-
-                          Transform this product image into a premium e-commerce
-                          poster style.
-                      type: string
-                    input_urls:
-                      description: Array of input image URLs.
-                      examples:
-                        - - https://example.com/
-                      items:
-                        format: uri
-                        type: string
-                      maxItems: 16
-                      type: array
                     aspect_ratio:
                       description: >-
                         The aspect ratio of the generated image is set to auto
@@ -174,27 +147,6 @@ paths:
                         - description: ''
                           name: ''
                           value: '9:21'
-                    resolution:
-                      description: >-
-                        Output resolution: 1K, 2K or 4K. Set this field
-                        explicitly. 2K does not support 5:4, 4:5, 3:1, 1:3 or
-                        9:21; 4K does not support 3:1, 1:3 or 9:21. The
-                        background parameter is only available at 1K.
-                      enum:
-                        - 1K
-                        - 2K
-                        - 4K
-                      type: string
-                      x-apidog-enum:
-                        - description: ''
-                          name: ''
-                          value: 1K
-                        - description: ''
-                          name: ''
-                          value: 2K
-                        - description: ''
-                          name: ''
-                          value: 4K
                     background:
                       description: >-
                         Image background
@@ -216,6 +168,43 @@ paths:
                         - description: Automatically
                           name: ''
                           value: auto
+                    input_urls:
+                      description: Array of input image URLs.
+                      examples:
+                        - - https://example.com/
+                      items:
+                        format: uri
+                        type: string
+                      maxItems: 16
+                      type: array
+                    prompt:
+                      description: Text prompts, up to 20,000 characters.
+                      examples:
+                        - >-
+                          Transform this product image into a premium e-commerce
+                          poster style.
+                      type: string
+                    resolution:
+                      description: >-
+                        Output resolution: 1K, 2K or 4K. Set this field
+                        explicitly. 2K does not support 5:4, 4:5, 3:1, 1:3 or
+                        9:21; 4K does not support 3:1, 1:3 or 9:21. The
+                        background parameter is only available at 1K.
+                      enum:
+                        - 1K
+                        - 2K
+                        - 4K
+                      type: string
+                      x-apidog-enum:
+                        - description: ''
+                          name: ''
+                          value: 1K
+                        - description: ''
+                          name: ''
+                          value: 2K
+                        - description: ''
+                          name: ''
+                          value: 4K
                   required:
                     - prompt
                   type: object
@@ -225,16 +214,37 @@ paths:
                     - aspect_ratio
                     - resolution
                     - background
-                  x-apidog-ignore-properties: []
+                  x--orders:
+                    - aspect_ratio
+                    - background
+                    - input_urls
+                    - prompt
+                    - resolution
+                  x--ignore-properties: []
+                model:
+                  default: gpt-image-2-image-to-image
+                  description: >-
+                    The model name used for generation. This field is required.
+                    This endpoint must use the `gpt-image-2-image-to-image`
+                    model.
+                  enum:
+                    - gpt-image-2-image-to-image
+                  examples:
+                    - gpt-image-2-image-to-image
+                  type: string
               required:
-                - model
                 - input
+                - model
               type: object
               x-apidog-orders:
                 - model
                 - callBackUrl
                 - input
-              x-apidog-ignore-properties: []
+              x--orders:
+                - callBackUrl
+                - input
+                - model
+              x--ignore-properties: []
             example:
               model: gpt-image-2-image-to-image
               callBackUrl: https://your-domain.com/api/callback
@@ -251,62 +261,15 @@ paths:
             application/json:
               schema:
                 allOf:
-                  - properties:
-                      code:
-                        type: integer
-                        description: >-
-                          Status code of the request. The HTTP status is 200
-                          even when the request fails, so always check this
-                          field: 200 means success; any other value means the
-                          request failed and msg describes the reason. Common
-                          values: 401 invalid or missing API key; 402
-                          insufficient credits; 429 rate limit exceeded; 422 or
-                          500 the request could not be processed (read msg and
-                          check your parameters before retrying).
-                        enum:
-                          - 200
-                          - 401
-                          - 402
-                          - 404
-                          - 422
-                          - 429
-                          - 433
-                          - 455
-                          - 500
-                          - 501
-                          - 505
-                      msg:
-                        type: string
-                        description: Response message, error description upon failure
-                        examples:
-                          - success
-                      data:
-                        type: object
-                        required:
-                          - taskId
-                        properties:
-                          taskId:
-                            type: string
-                            description: >-
-                              The task ID can be used with the "Get Task
-                              Details" endpoint to query the task status.
-                            examples:
-                              - dc1928bfcbc77cb6c85f3359a9c718b3
-                        x-apidog-orders:
-                          - taskId
-                        x-apidog-ignore-properties: []
-                    required:
-                      - data
+                  - properties: {}
                     type: object
                     x-apidog-orders:
                       - 01KPR08ETH0VJCQNFC9R5B1DJ7
                     x-apidog-refs:
                       01KPR08ETH0VJCQNFC9R5B1DJ7:
                         $ref: '#/components/schemas/response%20not%20with%20recordId'
-                    x-apidog-ignore-properties:
-                      - code
-                      - msg
-                      - data
+                    x--orders: []
+                    x--ignore-properties: []
               example:
                 code: 200
                 msg: success
@@ -525,12 +488,18 @@ components:
                 - dc1928bfcbc77cb6c85f3359a9c718b3
           x-apidog-orders:
             - taskId
-          x-apidog-ignore-properties: []
+          x--orders:
+            - taskId
+          x--ignore-properties: []
       x-apidog-orders:
         - code
         - msg
         - data
-      x-apidog-ignore-properties: []
+      x--orders:
+        - code
+        - msg
+        - data
+      x--ignore-properties: []
       x-apidog-folder: ''
   securitySchemes:
     BearerAuth:

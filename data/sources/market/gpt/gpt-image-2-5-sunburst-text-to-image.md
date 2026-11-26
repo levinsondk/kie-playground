@@ -156,7 +156,9 @@ paths:
                           name: ''
                           value: '8:9'
                     resolution:
-                      description: Image resolution
+                      description: >-
+                        Image resolution. The background parameter is only
+                        available at 1K.
                       enum:
                         - 1K
                         - 2K
@@ -173,7 +175,11 @@ paths:
                           name: ''
                           value: 4K
                     background:
-                      description: 'Image background '
+                      description: >-
+                        Image background
+
+                        Note: This parameter is only supported when the
+                        resolution is 1K.
                       enum:
                         - transparent
                         - opaque
@@ -215,7 +221,7 @@ paths:
                   A cinematic night city poster with neon reflections on a rainy
                   street.
                 aspect_ratio: '4:3'
-                resolution: 2K
+                resolution: 1K
                 background: opaque
       responses:
         '200':

@@ -19,11 +19,12 @@ const test=base.extend({baseURL:async({},use)=>{
  server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await fs.promises.rm(dir,{recursive:true,force:true});
 }});
 
-test('all official models render their own parameter names with no JS errors',async({page})=>{
+test('all official models render their own parameter names with no JS errors',async({page,baseURL})=>{
+ const merged=await (await fetch(`${baseURL}/api/catalog`)).json();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/');await page.locator('.model-switch').click();await expect(page.locator('.model-item')).toHaveCount(catalog.models.length);
+ await page.goto('/');await page.locator('.model-switch').click();await expect(page.locator('.model-item')).toHaveCount(merged.models.length);
  await page.getByRole('textbox',{name:'Search models'}).press('Escape');
- for(const model of catalog.models){
+ for(const model of merged.models){
   await pick(page,model.id);
   const variants=model.inputSchema.properties?[model.inputSchema]:(model.inputSchema.oneOf||model.inputSchema.anyOf||[model.inputSchema]);
   for(let index=0;index<variants.length;index++){
@@ -57,7 +58,7 @@ test('explicit UI-only fixture: submit, preview, history and download',async({pa
  // No real key, generation, or billable endpoint is used by this test.
  const fixture={id:'ui-fixture',model:'qwen3/text-to-image',modelName:'TEST FIXTURE (not a real generation)',input:{prompt:'A ceramic teapot'},state:'success',createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z',urls:['https://example.com/fixture.png'],creditsConsumed:0};
  let created=false,sent;
- await page.route('**/api/connection',r=>r.fulfill({json:{connected:true,credits:100}}));
+ await page.route('**/api/connections',r=>r.fulfill({json:{kie:{id:'kie',name:'Kie.ai',shortName:'Kie',envVars:['KIE_API_KEY'],keyUrl:'https://kie.ai/api-key',keyLabel:'Kie API key',keyHint:'',supportsCredits:true,supportsRefresh:true,mode:'async',connected:true,credits:100}}}));
  await page.route('**/api/jobs',async r=>{
   if(r.request().method()==='POST'){sent=r.request().postDataJSON();created=true;await r.fulfill({status:201,json:fixture});}
   else await r.fulfill({json:created?[fixture]:[]});
@@ -164,7 +165,7 @@ test.describe('on a touch screen',()=>{
   // Fixture task and image only; nothing is generated.
   await page.route('**/api/jobs',r=>r.fulfill({json:[{id:'z',model:'qwen3/text-to-image',modelName:'TEST FIXTURE',input:{prompt:'Fixture'},state:'success',createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z',urls:['https://example.com/z.png']}]}));
   await page.route('**/api/image?*',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#888"/></svg>'}));
-  await page.goto('/');
+  await page.goto('/');await page.evaluate(()=>document.fonts.ready);
   const image=page.locator('.output-image');await expect(image).toHaveJSProperty('naturalWidth',400);
   // Real touch input through the browser, so pointer capture and touch-action behave as on a phone.
   const client=await page.context().newCDPSession(page),touch=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
@@ -234,7 +235,7 @@ test('retry adds a take to the same image; takes switch on the canvas and the ga
  // Fixture tasks only; the retry is answered here, so nothing is generated.
  const job=(id,createdAt,extra)=>({id,model:'qwen3/text-to-image',modelName:'TEST FIXTURE',input:{prompt:'Fixture'},state:'success',createdAt,updatedAt:createdAt,urls:[`https://example.com/${id}.png`],...extra});
  let jobs=[job('a2','2026-01-03T00:00:00Z',{slot:{job:'a',index:0}}),job('b','2026-01-02T00:00:00Z'),job('a','2026-01-01T00:00:00Z')],retried;
- await page.route('**/api/connection',r=>r.fulfill({json:{connected:true,credits:10}}));
+ await page.route('**/api/connections',r=>r.fulfill({json:{kie:{id:'kie',name:'Kie.ai',shortName:'Kie',envVars:['KIE_API_KEY'],keyUrl:'https://kie.ai/api-key',keyLabel:'Kie API key',keyHint:'',supportsCredits:true,supportsRefresh:true,mode:'async',connected:true,credits:10}}}));
  await page.route('**/api/jobs',r=>r.fulfill({json:jobs}));
  await page.route('**/api/image?*',r=>r.fulfill({contentType:'image/png',body:png}));
  await page.route('**/api/jobs/*/retry',r=>{retried={url:r.request().url(),body:r.request().postDataJSON()};const created=job('a3','2026-01-04T00:00:00Z',{slot:{job:'a',index:0},state:'waiting',urls:[]});jobs=[created,...jobs];return r.fulfill({status:201,json:created});});
@@ -289,4 +290,31 @@ test('on a phone, a thumbnail strip under the canvas switches images; date and c
  for(const part of [details.locator('summary'),page.locator('.filmstrip'),page.locator('.canvas-stage')])await expect(part).toBeInViewport();
  expect(await details.evaluate(node=>node.clientHeight)).toBeGreaterThan(300);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('multi-provider picker filters BytePlus models, supports per-model endpoint_id override and provider tabs',async({page})=>{
+ await page.goto('/');
+ await page.locator('.model-switch').click();
+ await page.locator('.provider-filter').getByRole('button',{name:/BytePlus/}).click();
+ await expect(page.locator('.model-item')).toHaveCount(6);
+ await page.locator('button.model-item[title="byteplus/dola-seedream-5-5-261028"]').click();
+ await expect(page.locator('.model-switch code')).toHaveText('byteplus/dola-seedream-5-5-261028');
+ await field(page,'prompt').locator('textarea').fill('A sunlit courtyard');
+ const epField=field(page,'endpoint_id');
+ await epField.locator('input[type=checkbox]').check();
+ await epField.locator('input[type=text]').fill('ep-2026-skip');
+ await expect(page.locator('.request-preview pre')).toContainText('"model": "ep-2026-skip"');
+ await expect(page.locator('.request-preview pre')).toContainText('"prompt": "A sunlit courtyard"');
+ // Switching to another BytePlus model carries over prompt, NOT the other model's endpoint_id.
+ await pick(page,'byteplus/dola-seedream-5-0-pro-260628');
+ await expect(field(page,'prompt').locator('textarea')).toHaveValue('A sunlit courtyard');
+ await expect(page.locator('.request-preview pre')).toContainText('"model": "dola-seedream-5-0-pro-260628"');
+ // Opening connections dialog defaults to BytePlus tab with Region selector.
+ await page.getByRole('button',{name:/Connect/}).first().click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog).toBeVisible();
+ await expect(dialog.getByRole('tab',{name:'BytePlus'})).toHaveAttribute('aria-selected','true');
+ await expect(dialog.locator('#provider-region')).toBeVisible();
+ await dialog.getByRole('tab',{name:'Kie'}).click();
+ await expect(dialog.getByRole('tab',{name:'Kie'})).toHaveAttribute('aria-selected','true');
 });
