@@ -318,3 +318,68 @@ test('multi-provider picker filters BytePlus models, supports per-model endpoint
  await dialog.getByRole('tab',{name:'Kie'}).click();
  await expect(dialog.getByRole('tab',{name:'Kie'})).toHaveAttribute('aria-selected','true');
 });
+
+test('image references support drag-and-drop and multi-file uploads on single and array fields',async({page})=>{
+ let n=0;
+ await page.route('**/api/upload',r=>{n++;return r.fulfill({json:{url:`https://example.com/dropped-${n}.png`}});});
+ await page.route('https://example.com/dropped-*.png',r=>r.fulfill({contentType:'image/png',body:png}));
+ await page.goto('/');
+
+ // Array reference field (BytePlus Seedream 5.5): dropping multiple files on an unchecked optional field auto-includes it and uploads all files in order.
+ await page.locator('.model-switch').click();
+ await page.locator('.provider-filter').getByRole('button',{name:/BytePlus/}).click();
+ await page.locator('button.model-item[title="byteplus/dola-seedream-5-5-261028"]').click();
+ const arrayRef=field(page,'image');
+ await expect(arrayRef.locator('.include input[type=checkbox]')).not.toBeChecked();
+ const dt=await page.evaluateHandle(b64=>{
+  const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  const data=new DataTransfer();
+  data.items.add(new File([bytes],'first.png',{type:'image/png'}));
+  data.items.add(new File([bytes],'second.png',{type:'image/png'}));
+  return data;
+ },png.toString('base64'));
+ await arrayRef.locator('.dropzone').dispatchEvent('drop',{dataTransfer:dt});
+ await expect(arrayRef.locator('.include input[type=checkbox]')).toBeChecked();
+ await expect(arrayRef.locator('.array-item')).toHaveCount(2);
+ await expect(arrayRef.locator('.array-item .thumb img')).toHaveCount(2);
+ await expect(arrayRef.locator('.array-item input[type=text]').nth(0)).toHaveValue('https://example.com/dropped-1.png');
+ await expect(arrayRef.locator('.array-item input[type=text]').nth(1)).toHaveValue('https://example.com/dropped-2.png');
+
+ // Multi-file picker on the dropzone appends another batch.
+ await arrayRef.locator('.dropzone input[type=file]').setInputFiles([
+  {name:'third.png',mimeType:'image/png',buffer:png},
+  {name:'fourth.png',mimeType:'image/png',buffer:png},
+ ]);
+ await expect(arrayRef.locator('.array-item')).toHaveCount(4);
+
+ // Cmd+V / paste attaches clipboard image(s) when no editable input is focused, and does not interfere when Prompt is focused.
+ const pasteImage=async(targetSelector)=>page.evaluate(({b64,sel})=>{
+  const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  const dt=new DataTransfer();
+  dt.items.add(new File([bytes],'clip.png',{type:'image/png'}));
+  const ev=new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true});
+  (sel?document.querySelector(sel):document.body).dispatchEvent(ev);
+ },{b64:png.toString('base64'),sel:targetSelector});
+ await field(page,'prompt').locator('textarea').focus();
+ await pasteImage('textarea');
+ await expect(arrayRef.locator('.array-item')).toHaveCount(4);
+ await page.evaluate(()=>(document.activeElement)?.blur());
+ await pasteImage(null);
+ await expect(arrayRef.locator('.array-item')).toHaveCount(5);
+ await expect(arrayRef.locator('.array-item input[type=text]').nth(4)).toHaveValue('https://example.com/dropped-5.png');
+
+ // Single-reference string field (Topaz): dropping a file uploads and shows thumbnail.
+ await page.locator('.model-switch').click();
+ await page.locator('.provider-filter').getByRole('button',{name:/^All/}).click();
+ await page.locator('button.model-item[title="topaz/image-upscale"]').click();
+ const singleRef=field(page,'image_url');
+ const dtSingle=await page.evaluateHandle(b64=>{
+  const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  const data=new DataTransfer();
+  data.items.add(new File([bytes],'single.png',{type:'image/png'}));
+  return data;
+ },png.toString('base64'));
+ await singleRef.dispatchEvent('drop',{dataTransfer:dtSingle});
+ await expect(singleRef.locator('input[type=url], input[type=text]')).toHaveValue('https://example.com/dropped-6.png');
+ await expect(singleRef.locator('.thumb img')).toHaveJSProperty('naturalWidth',1);
+});

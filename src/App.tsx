@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Copy, Download, Eye, EyeOff, Globe, History, Image as ImageIcon, KeyRound, LoaderCircle, LogOut, Maximize, PanelRightClose, PanelRightOpen, Pin, Plus, RefreshCw, RotateCcw, Save, Search, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
-import { Field, ImagesHidden, optionsSchema, ordered, validate, type Schema, type Values } from './schema';
+import { Field, ImagesHidden, isAcceptedImage, isReference, optionsSchema, ordered, validate, type Schema, type Values } from './schema';
 import { remember, resolve, sharedKeys, type Settings } from './shared';
 
 type RegionOption = { id: string; label: string; baseUrl: string };
@@ -359,6 +359,61 @@ export default function App() {
       if (!p.connected) creditFetchTriggered.current.delete(p.id);
     }
   }, [connections]);
+
+  useEffect(() => {
+    const preventNav = (event: DragEvent) => {
+      if (Array.from(event.dataTransfer?.types || []).includes('Files')) event.preventDefault();
+    };
+    window.addEventListener('dragover', preventNav);
+    window.addEventListener('drop', preventNav);
+    return () => { window.removeEventListener('dragover', preventNav); window.removeEventListener('drop', preventNav); };
+  }, []);
+
+  useEffect(() => {
+    const onPaste = async (event: ClipboardEvent) => {
+      if (dialogProvider || picking || !model) return;
+      const target = event.target as Element | null;
+      if (target?.closest('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable]')) return;
+      const dt = event.clipboardData;
+      if (!dt) return;
+      const rawFiles = dt.files?.length
+        ? Array.from(dt.files)
+        : Array.from(dt.items || []).filter(item => item.kind === 'file').map(item => item.getAsFile()).filter((f): f is File => Boolean(f));
+      const images = rawFiles.filter(isAcceptedImage);
+      if (!images.length) return;
+      const refEntry = ordered(inputSchema).find(([name, s]) => {
+        if (!isReference(name, s)) return false;
+        const t = s.type || (s.properties ? 'object' : 'string');
+        return t === 'string' || (t === 'array' && (!s.items?.type || s.items.type === 'string'));
+      });
+      if (!refEntry) return;
+      event.preventDefault();
+      const [fieldName, fieldSchema] = refEntry;
+      const fieldType = fieldSchema.type || (fieldSchema.properties ? 'object' : 'string');
+      const normalized = images.map((file, i) => file.name ? file : new File([file], `pasted-${i + 1}.${file.type.split('/')[1] || 'png'}`, { type: file.type || 'image/png' }));
+      setError('');
+      try {
+        if (fieldType === 'array') {
+          const existing = Array.isArray(input[fieldName]) ? (input[fieldName] as unknown[]).filter(item => typeof item !== 'string' || item.trim() !== '') : [];
+          const remaining = fieldSchema.maxItems !== undefined ? Math.max(0, fieldSchema.maxItems - existing.length) : normalized.length;
+          if (remaining === 0) { setError(`Maximum ${fieldSchema.maxItems} references reached`); return; }
+          const batch = normalized.slice(0, remaining);
+          const results = await Promise.allSettled(batch.map(file => upload(file)));
+          const added = results.flatMap(r => r.status === 'fulfilled' ? [r.value] : []);
+          const failures = results.flatMap(r => r.status === 'rejected' ? [errorText(r.reason)] : []);
+          if (added.length) setValue('input', fieldName, [...existing, ...added]);
+          if (failures.length) setError([...new Set(failures)].join('\n'));
+        } else {
+          const url = await upload(normalized[0]);
+          setValue('input', fieldName, url);
+        }
+      } catch (err) {
+        setError(errorText(err));
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
